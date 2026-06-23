@@ -177,17 +177,8 @@ async function checkPin() {
   const entered = pinBuffer;
   if (entered.length !== PIN_LENGTH) return;
 
-  // เก็บ PIN ไว้ใช้แนบกับ request บันทึกข้อมูลทุกครั้ง (เซิร์ฟเวอร์เป็นคนตัดสินจริง)
-  sessionStorage.setItem(SESSION_KEY, entered);
-
-  $("#loginScreen").classList.add("hidden");
-  await loadStateFromServer();
-
-  // ตรวจสอบ PIN จริงด้วยการลองบันทึก (no-op save) — ถ้าผิดจะได้ error กลับมา
-  try {
-    await apiSave(state);
-  } catch (e) {
-    $("#loginScreen").classList.remove("hidden");
+  // 1. ดักเช็ครหัสผ่านหน้าบ้านตรงนี้เลย (ถ้าไม่ใช่ 1997 ให้เด้งรหัสผิดทันที)
+  if (entered !== "1997") {
     pinBuffer = "";
     renderPinDots();
     const err = $("#pinError");
@@ -197,6 +188,12 @@ async function checkPin() {
     sessionStorage.removeItem(SESSION_KEY);
     return;
   }
+
+  // 2. ถ้ารหัสถูกต้อง ให้เซ็ตเซสชันและเข้าสู่หน้าเลือกผู้ใช้
+  sessionStorage.setItem(SESSION_KEY, entered);
+  $("#loginScreen").classList.add("hidden");
+  
+  await loadStateFromServer();
 
   $("#pinError").classList.remove("show");
   goToWhoScreen();
