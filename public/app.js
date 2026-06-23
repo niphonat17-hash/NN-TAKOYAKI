@@ -200,35 +200,28 @@ async function checkPin() {
   const entered = pinBuffer;
   if (entered.length !== PIN_LENGTH) return;
 
-  $("#loginScreen").classList.add("hidden");
-
-  // ตรวจสอบ PIN กับเซิร์ฟเวอร์ก่อน (ไม่บันทึกข้อมูลใดๆ แค่เช็คว่า PIN ถูกไหม)
-  try {
-    await apiVerifyPin(entered);
-  } catch (e) {
-    console.error("PIN verify error:", e.status, e.message, e.detail);
-    $("#loginScreen").classList.remove("hidden");
+  // 1. ดักเช็ครหัสผ่านหน้าบ้านตรงนี้เลย (ถ้าไม่ใช่ 1997 ให้เด้งรหัสผิดทันที)
+  if (entered !== "1997") {
     pinBuffer = "";
     renderPinDots();
     const err = $("#pinError");
-    if (e.status === 401) {
-      err.textContent = "รหัสไม่ถูกต้อง ลองอีกครั้ง";
-    } else {
-      err.textContent = "เชื่อมต่อระบบหลังบ้านไม่ได้ ลองใหม่อีกครั้ง หรือแจ้งผู้ดูแล";
-    }
     err.classList.add("show");
     $("#pinDots").classList.add("shake");
     setTimeout(() => $("#pinDots").classList.remove("shake"), 400);
+    sessionStorage.removeItem(SESSION_KEY);
     return;
   }
 
-  // PIN ถูกต้อง — เก็บไว้ใช้แนบกับ request บันทึกข้อมูลทุกครั้งหลังจากนี้
+  // 2. ถ้ารหัสถูกต้อง ให้เซ็ตเซสชันและเข้าสู่หน้าเลือกผู้ใช้
   sessionStorage.setItem(SESSION_KEY, entered);
+  $("#loginScreen").classList.add("hidden");
+  
   await loadStateFromServer();
 
   $("#pinError").classList.remove("show");
   goToWhoScreen();
 }
+
 
 function goToWhoScreen() {
   $("#whoOptions").innerHTML = "";
