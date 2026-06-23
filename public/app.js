@@ -91,7 +91,25 @@ async function apiSave(nextState) {
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || "บันทึกไม่สำเร็จ");
+    const e = new Error(err.error || "บันทึกไม่สำเร็จ");
+    e.status = res.status;
+    e.detail = err.detail;
+    throw e;
+  }
+  return res.json();
+}
+
+async function apiVerifyPin(pin) {
+  const res = await fetch(`${API_URL}?verify=1`, {
+    method: "POST",
+    headers: { "X-Shop-Pin": pin },
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    const e = new Error(err.error || "ตรวจสอบ PIN ไม่สำเร็จ");
+    e.status = res.status;
+    e.detail = err.detail;
+    throw e;
   }
   return res.json();
 }
@@ -104,7 +122,12 @@ async function syncToServer() {
     state = saved;
     saveLocalCache(state);
   } catch (e) {
-    showToast("⚠️ ซิงค์ไม่สำเร็จ ข้อมูลถูกเก็บไว้ในเครื่องนี้ก่อน");
+    console.error("Sync error:", e.status, e.message, e.detail);
+    if (e.status === 401) {
+      showToast("⚠️ PIN ไม่ถูกต้อง กรุณาออกจากระบบแล้วเข้าใหม่");
+    } else {
+      showToast("⚠️ ระบบหลังบ้านมีปัญหา ข้อมูลถูกเก็บไว้ในเครื่องนี้ก่อน");
+    }
   } finally {
     isSyncing = false;
   }
@@ -177,22 +200,30 @@ async function checkPin() {
   const entered = pinBuffer;
   if (entered.length !== PIN_LENGTH) return;
 
-  // 1. ดักเช็ครหัสผ่านหน้าบ้านตรงนี้เลย (ถ้าไม่ใช่ 1997 ให้เด้งรหัสผิดทันที)
-  if (entered !== "1997") {
+  $("#loginScreen").classList.add("hidden");
+
+  // ตรวจสอบ PIN กับเซิร์ฟเวอร์ก่อน (ไม่บันทึกข้อมูลใดๆ แค่เช็คว่า PIN ถูกไหม)
+  try {
+    await apiVerifyPin(entered);
+  } catch (e) {
+    console.error("PIN verify error:", e.status, e.message, e.detail);
+    $("#loginScreen").classList.remove("hidden");
     pinBuffer = "";
     renderPinDots();
     const err = $("#pinError");
+    if (e.status === 401) {
+      err.textContent = "รหัสไม่ถูกต้อง ลองอีกครั้ง";
+    } else {
+      err.textContent = "เชื่อมต่อระบบหลังบ้านไม่ได้ ลองใหม่อีกครั้ง หรือแจ้งผู้ดูแล";
+    }
     err.classList.add("show");
     $("#pinDots").classList.add("shake");
     setTimeout(() => $("#pinDots").classList.remove("shake"), 400);
-    sessionStorage.removeItem(SESSION_KEY);
     return;
   }
 
-  // 2. ถ้ารหัสถูกต้อง ให้เซ็ตเซสชันและเข้าสู่หน้าเลือกผู้ใช้
+  // PIN ถูกต้อง — เก็บไว้ใช้แนบกับ request บันทึกข้อมูลทุกครั้งหลังจากนี้
   sessionStorage.setItem(SESSION_KEY, entered);
-  $("#loginScreen").classList.add("hidden");
-  
   await loadStateFromServer();
 
   $("#pinError").classList.remove("show");
