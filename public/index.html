@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#1A1625" />
+<title>บัญชีร้าน — ไก่ทอด & ทาโกะยากิ</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍗</text></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700;800&family=Sarabun:wght@400;500;600&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ===================== หน้าล็อกอิน ===================== -->
+<div id="loginScreen" class="screen login-screen">
+  <div class="login-bg-glow"></div>
+  <div class="login-card">
+    <div class="login-emoji">🍗🍡</div>
+    <h1 class="login-title">บัญชีร้านเรา</h1>
+    <p class="login-sub">ใส่รหัส PIN เพื่อเข้าใช้งาน</p>
+
+    <div class="pin-dots" id="pinDots">
+      <span class="pin-dot"></span>
+      <span class="pin-dot"></span>
+      <span class="pin-dot"></span>
+      <span class="pin-dot"></span>
+    </div>
+    <p class="pin-error" id="pinError">รหัสไม่ถูกต้อง ลองอีกครั้ง</p>
+
+    <div class="keypad" id="keypad">
+      <button class="key" data-key="1">1</button>
+      <button class="key" data-key="2">2</button>
+      <button class="key" data-key="3">3</button>
+      <button class="key" data-key="4">4</button>
+      <button class="key" data-key="5">5</button>
+      <button class="key" data-key="6">6</button>
+      <button class="key" data-key="7">7</button>
+      <button class="key" data-key="8">8</button>
+      <button class="key" data-key="9">9</button>
+      <button class="key key-ghost" data-key="clear">ล้าง</button>
+      <button class="key" data-key="0">0</button>
+      <button class="key key-ghost" data-key="back">⌫</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== หน้าเลือกผู้ใช้ ===================== -->
+<div id="whoScreen" class="screen who-screen hidden">
+  <div class="who-card">
+    <div class="who-emoji">👋</div>
+    <h2 class="who-title">วันนี้ใครบันทึก?</h2>
+    <div class="who-options" id="whoOptions"></div>
+  </div>
+</div>
+
+<!-- ===================== แอปหลัก ===================== -->
+<div id="appScreen" class="screen app-screen hidden">
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-emoji">🍗</span>
+      <div>
+        <div class="topbar-title">บัญชีร้านเรา</div>
+        <div class="topbar-sub" id="topbarUser">สวัสดี, ผม</div>
+      </div>
+    </div>
+    <button class="icon-btn" id="logoutBtn" title="ออกจากระบบ" aria-label="ออกจากระบบ">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 17l5-5-5-5M21 12H9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </header>
+
+  <main class="views">
+
+    <!-- ---------- หน้าสรุป ---------- -->
+    <section id="view-summary" class="view">
+      <div class="hero-card">
+        <div class="hero-row">
+          <div class="hero-period-tabs" id="periodTabs">
+            <button class="period-tab active" data-period="today">วันนี้</button>
+            <button class="period-tab" data-period="week">สัปดาห์นี้</button>
+            <button class="period-tab" data-period="month">เดือนนี้</button>
+            <button class="period-tab" data-period="all">ทั้งหมด</button>
+          </div>
+        </div>
+        <div class="hero-profit-label">กำไรสุทธิ</div>
+        <div class="hero-profit-value"><span id="heroProfit">0</span> <span class="hero-baht">บาท</span></div>
+
+        <div class="flame-meter-wrap">
+          <div class="flame-meter-track">
+            <div class="flame-meter-fill" id="flameMeterFill"></div>
+          </div>
+          <div class="flame-meter-label" id="flameMeterLabel">อัตรากำไร 0%</div>
+        </div>
+
+        <div class="hero-mini-stats">
+          <div class="mini-stat">
+            <div class="mini-stat-dot dot-income"></div>
+            <div>
+              <div class="mini-stat-label">รายรับ</div>
+              <div class="mini-stat-value" id="heroIncome">0</div>
+            </div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-dot dot-expense"></div>
+            <div>
+              <div class="mini-stat-label">รายจ่าย</div>
+              <div class="mini-stat-value" id="heroExpense">0</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card breakdown-card">
+        <div class="card-title">ยอดขายตามช่องทาง</div>
+        <div id="channelBreakdown" class="breakdown-list"></div>
+      </div>
+
+      <div class="card breakdown-card">
+        <div class="card-title">เมนูขายดี</div>
+        <div id="menuBreakdown" class="breakdown-list"></div>
+      </div>
+
+      <div class="card breakdown-card">
+        <div class="card-title">รายจ่ายตามหมวด</div>
+        <div id="expenseBreakdown" class="breakdown-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title-row">
+          <div class="card-title">รายการล่าสุด</div>
+          <button class="link-btn" data-nav="history">ดูทั้งหมด →</button>
+        </div>
+        <div id="recentList" class="tx-list"></div>
+      </div>
+    </section>
+
+    <!-- ---------- หน้าบันทึกรายการ ---------- -->
+    <section id="view-add" class="view hidden">
+      <div class="add-type-toggle">
+        <button class="type-btn type-income active" data-type="income">💰 รายรับ</button>
+        <button class="type-btn type-expense" data-type="expense">📤 รายจ่าย</button>
+      </div>
+
+      <!-- ฟอร์มรายรับ -->
+      <div id="incomeForm" class="form-card">
+        <label class="field-label">ช่องทางขาย</label>
+        <div class="chip-row" id="channelChips"></div>
+
+        <label class="field-label">เมนู</label>
+        <div class="chip-row" id="menuChips"></div>
+
+        <label class="field-label">จำนวนเงิน (บาท)</label>
+        <input type="number" inputmode="decimal" class="amount-input" id="incomeAmount" placeholder="0" />
+
+        <label class="field-label">วันที่</label>
+        <input type="date" class="date-input" id="incomeDate" />
+
+        <label class="field-label">โน้ต (ไม่บังคับ)</label>
+        <input type="text" class="text-input" id="incomeNote" placeholder="เช่น ออเดอร์พิเศษ" />
+
+        <button class="submit-btn submit-income" id="saveIncomeBtn">บันทึกรายรับ</button>
+      </div>
+
+      <!-- ฟอร์มรายจ่าย -->
+      <div id="expenseForm" class="form-card hidden">
+        <label class="field-label">หมวดรายจ่าย</label>
+        <div class="chip-row" id="categoryChips"></div>
+
+        <label class="field-label">จำนวนเงิน (บาท)</label>
+        <input type="number" inputmode="decimal" class="amount-input" id="expenseAmount" placeholder="0" />
+
+        <label class="field-label">วันที่</label>
+        <input type="date" class="date-input" id="expenseDate" />
+
+        <label class="field-label">โน้ต (ไม่บังคับ)</label>
+        <input type="text" class="text-input" id="expenseNote" placeholder="เช่น ซื้อน้ำมันพืช" />
+
+        <button class="submit-btn submit-expense" id="saveExpenseBtn">บันทึกรายจ่าย</button>
+      </div>
+    </section>
+
+    <!-- ---------- หน้าประวัติ ---------- -->
+    <section id="view-history" class="view hidden">
+      <div class="history-filters" id="historyFilters">
+        <button class="filter-chip active" data-filter="all">ทั้งหมด</button>
+        <button class="filter-chip" data-filter="income">รายรับ</button>
+        <button class="filter-chip" data-filter="expense">รายจ่าย</button>
+      </div>
+      <div id="historyList" class="tx-list tx-list-full"></div>
+    </section>
+
+    <!-- ---------- หน้าจัดการ ---------- -->
+    <section id="view-manage" class="view hidden">
+      <div class="card">
+        <div class="card-title-row">
+          <div class="card-title">🍽️ เมนูสินค้า</div>
+        </div>
+        <div id="manageMenuList" class="manage-list"></div>
+        <button class="add-row-btn" id="addMenuBtn">+ เพิ่มเมนูใหม่</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title-row">
+          <div class="card-title">🧾 หมวดรายจ่าย</div>
+        </div>
+        <div id="manageCategoryList" class="manage-list"></div>
+        <button class="add-row-btn" id="addCategoryBtn">+ เพิ่มหมวดใหม่</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title-row">
+          <div class="card-title">🏷️ ช่องทางขาย</div>
+        </div>
+        <div id="manageChannelList" class="manage-list"></div>
+        <button class="add-row-btn" id="addChannelBtn">+ เพิ่มช่องทางใหม่</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title-row">
+          <div class="card-title">👤 ชื่อผู้บันทึก</div>
+        </div>
+        <div id="managePeopleList" class="manage-list"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-nav="summary">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 13h4v8H3v-8zM10 8h4v13h-4V8zM17 3h4v18h-4V3z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+      <span>สรุป</span>
+    </button>
+    <button class="nav-btn" data-nav="history">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 7v5l3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>ประวัติ</span>
+    </button>
+    <button class="nav-fab" data-nav="add" aria-label="เพิ่มรายการ">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+    </button>
+    <button class="nav-btn" data-nav="manage">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke="currentColor" stroke-width="2"/></svg>
+      <span>จัดการ</span>
+    </button>
+  </nav>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
