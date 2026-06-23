@@ -37,48 +37,63 @@ function jsonResponse(statusCode, body) {
 }
 
 exports.handler = async (event) => {
-  if (event.httpMethod === "OPTIONS") {
-    return jsonResponse(200, { ok: true });
-  }
-
-  const store = getStore(STORE_NAME);
-
-  if (event.httpMethod === "GET") {
-    const existing = await store.get(KEY, { type: "json" });
-    if (!existing) {
-      await store.setJSON(KEY, DEFAULT_STATE);
-      return jsonResponse(200, DEFAULT_STATE);
-    }
-    return jsonResponse(200, existing);
-  }
-
-  if (event.httpMethod === "POST") {
-    const pin = event.headers["x-shop-pin"] || event.headers["X-Shop-Pin"];
-    if (pin !== PIN) {
-      return jsonResponse(401, { error: "PIN ไม่ถูกต้อง" });
+  try {
+    if (event.httpMethod === "OPTIONS") {
+      return jsonResponse(200, { ok: true });
     }
 
-    let payload;
-    try {
-      payload = JSON.parse(event.body || "{}");
-    } catch (e) {
-      return jsonResponse(400, { error: "ข้อมูลที่ส่งมาไม่ถูกต้อง" });
+    const store = getStore(STORE_NAME);
+    const params = event.queryStringParameters || {};
+
+    if (event.httpMethod === "GET") {
+      const existing = await store.get(KEY, { type: "json" });
+      if (!existing) {
+        await store.setJSON(KEY, DEFAULT_STATE);
+        return jsonResponse(200, DEFAULT_STATE);
+      }
+      return jsonResponse(200, existing);
     }
 
-    const current = (await store.get(KEY, { type: "json" })) || DEFAULT_STATE;
+    if (event.httpMethod === "POST") {
+      const pin = event.headers["x-shop-pin"] || event.headers["X-Shop-Pin"];
+      if (pin !== PIN) {
+        return jsonResponse(401, { error: "PIN ไม่ถูกต้อง" });
+      }
 
-    const nextState = {
-      channels: payload.channels || current.channels,
-      menus: payload.menus || current.menus,
-      expenseCategories: payload.expenseCategories || current.expenseCategories,
-      people: payload.people || current.people,
-      transactions: payload.transactions || current.transactions,
-      updatedAt: new Date().toISOString(),
-    };
+      // โหมดตรวจสอบ PIN เฉยๆ ไม่บันทึกข้อมูลใดๆ — ใช้ตอนล็อกอินเข้าระบบ
+      if (params.verify === "1") {
+        return jsonResponse(200, { ok: true });
+      }
 
-    await store.setJSON(KEY, nextState);
-    return jsonResponse(200, nextState);
+      let payload;
+      try {
+        payload = JSON.parse(event.body || "{}");
+      } catch (e) {
+        return jsonResponse(400, { error: "ข้อมูลที่ส่งมาไม่ถูกต้อง (parse error)" });
+      }
+
+      const current = (await store.get(KEY, { type: "json" })) || DEFAULT_STATE;
+
+      const nextState = {
+        channels: payload.channels || current.channels,
+        menus: payload.menus || current.menus,
+        expenseCategories: payload.expenseCategories || current.expenseCategories,
+        people: payload.people || current.people,
+        transactions: payload.transactions || current.transactions,
+        updatedAt: new Date().toISOString(),
+      };
+
+      await store.setJSON(KEY, nextState);
+      return jsonResponse(200, nextState);
+    }
+
+    return jsonResponse(405, { error: "Method not allowed" });
+  } catch (err) {
+    // ดักจับข้อผิดพลาดที่ไม่คาดคิดทั้งหมด (เช่น Blobs ใช้งานไม่ได้ชั่วคราว)
+    // แทนที่จะให้ฟังก์ชันล่มแบบไม่มีคำอธิบาย จะตอบ 500 พร้อมรายละเอียดกลับมา
+    return jsonResponse(500, {
+      error: "เกิดข้อผิดพลาดที่ระบบหลังบ้าน",
+      detail: err && err.message ? err.message : String(err),
+    });
   }
-
-  return jsonResponse(405, { error: "Method not allowed" });
 };
