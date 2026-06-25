@@ -23,6 +23,18 @@ const DEFAULT_STATE = {
   updatedAt: null,
 };
 
+function getBlobStore() {
+  // โดยปกติ Netlify จะตั้งค่าตัวแปรเหล่านี้ให้อัตโนมัติ แต่บางไซต์ตรวจจับไม่ได้
+  // จึงรองรับการตั้งค่าด้วยตัวเองผ่าน Environment Variables เป็นทางเลือกสำรอง
+  const siteID = process.env.NETLIFY_SITE_ID || process.env.SITE_ID;
+  const token = process.env.NETLIFY_API_TOKEN || process.env.BLOBS_TOKEN;
+
+  if (siteID && token) {
+    return getStore({ name: STORE_NAME, siteID, token });
+  }
+  return getStore(STORE_NAME);
+}
+
 function jsonResponse(statusCode, body) {
   return {
     statusCode,
@@ -38,12 +50,30 @@ function jsonResponse(statusCode, body) {
 
 exports.handler = async (event) => {
   try {
+    const params = event.queryStringParameters || {};
+
     if (event.httpMethod === "OPTIONS") {
       return jsonResponse(200, { ok: true });
     }
 
-    const store = getStore(STORE_NAME);
-    const params = event.queryStringParameters || {};
+    // โหมดตรวจสอบว่า Netlify เห็นค่า Environment Variables ที่ตั้งไว้หรือไม่ (ไม่โชว์ค่าจริง)
+    // เข้าผ่าน: /api/data?debug=1&pin=1997
+    if (event.httpMethod === "GET" && params.debug === "1") {
+      if (params.pin !== PIN) {
+        return jsonResponse(401, { error: "PIN ไม่ถูกต้อง" });
+      }
+      const siteID = process.env.NETLIFY_SITE_ID || process.env.SITE_ID;
+      const token = process.env.NETLIFY_API_TOKEN || process.env.BLOBS_TOKEN;
+      return jsonResponse(200, {
+        siteIDPresent: !!siteID,
+        siteIDPreview: siteID ? siteID.slice(0, 8) + "..." : null,
+        tokenPresent: !!token,
+        tokenLength: token ? token.length : 0,
+        usingExplicitConfig: !!(siteID && token),
+      });
+    }
+
+    const store = getBlobStore();
 
     if (event.httpMethod === "GET") {
       const existing = await store.get(KEY, { type: "json" });
